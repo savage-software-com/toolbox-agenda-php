@@ -1,0 +1,9 @@
+parameters:
+    level: max
+    # The lowest PHP the client supports: PHPStan flags what 8.1 does not have.
+    phpVersion: 80100
+    paths:
+        - src
+        - bin
+        - tests
+    tmpDir: .phpstan.cache
