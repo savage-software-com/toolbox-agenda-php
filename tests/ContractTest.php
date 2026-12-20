@@ -207,7 +207,10 @@ final class ContractTest extends TestCase
 
             self::assertIsArray($lang, $operation['id'] . ' takes lang');
             self::assertIsArray($lang['schema'] ?? null);
-            self::assertSame(Language::ALL, $lang['schema']['enum'] ?? null, $operation['id']);
+            // Any language of the team, such as da (HLP-105); Language::ALL are
+            // the languages of the messages.
+            self::assertNull($lang['schema']['enum'] ?? null, $operation['id']);
+            self::assertSame('^[a-z]{2,3}$', $lang['schema']['pattern'] ?? null, $operation['id']);
         }
     }
 

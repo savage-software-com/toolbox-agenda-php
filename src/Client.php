@@ -22,8 +22,8 @@ use SavageSoftware\ToolboxAgenda\Internal\Fields;
 /**
  * The client of the booking API of Agenda, with a key of a team.
  *
- * Every call takes the language of names and messages as its last argument
- * (nl, en or it); without it the client's own language, and without that
+ * Every call takes the language of names and messages as its last argument,
+ * such as da; without it the client's own language, and without that
  * the team's. Every call throws an ApiException when the API refuses it,
  * and a TransportException when there is no answer; both are an
  * AgendaException.
@@ -53,7 +53,7 @@ final class Client
      *                                  only from the team's own sites, in a browser
      * @param string         $baseUrl   another Agenda, such as a local one: http://localhost:7800/api/v1/booking
      * @param Transport|null $transport how requests are sent; CurlTransport when null
-     * @param string|null    $language  the language when a call does not ask for one: nl, en or it
+     * @param string|null    $language  the language when a call does not ask for one, such as da
      * @param string|null    $userAgent the site's name, put before the client's in the User-Agent
      *
      * @throws InvalidKeyException when $key is no key of a team
@@ -81,7 +81,7 @@ final class Client
 
     /**
      * A copy of the client whose calls are in $language when they do not ask
-     * for another, such as the customer's: nl, en or it.
+     * for another, such as the customer's (any language of the team, such as da).
      */
     public function withLanguage(string $language): self
     {
@@ -280,13 +280,13 @@ final class Client
         }
 
         // The language goes both ways: lang, which the API reads first, when
-        // it is one of its own; Accept-Language for any other, so the API
-        // picks the nearest it has.
+        // it is a plain language such as da; Accept-Language always, so the
+        // API picks the nearest it has.
         $language ??= $this->language;
         if ($language !== null && preg_match('/^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$/', $language) === 1) {
             $headers['Accept-Language'] = $language;
 
-            if (in_array(strtolower($language), Language::ALL, true)) {
+            if (preg_match('/^[a-z]{2,3}$/', strtolower($language)) === 1) {
                 $query['lang'] = strtolower($language);
             }
         }

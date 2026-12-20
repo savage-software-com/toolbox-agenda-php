@@ -85,7 +85,7 @@ final class FakeAgenda implements Transport
     /** @var list<Service> the services, with their names in the team's language */
     public array $services;
 
-    /** @var array<string, array<string, string>> the names of a service by its id, per language */
+    /** @var array<string, array<string, string>> the names of a service by its id, per language of the team (such as en, it or da) */
     public array $names;
 
     /** @var array<int, array{string, string}> the opening hours per ISO day of the week (1 is Monday): from, until */
@@ -98,6 +98,9 @@ final class FakeAgenda implements Transport
     private array $appointments = [];
 
     private int $next = 0;
+
+    /** The language the current request asks the names of services in. */
+    private string $namesIn = Language::DUTCH;
 
     public function __construct()
     {
@@ -164,6 +167,7 @@ final class FakeAgenda implements Transport
         }
 
         $l = self::language($request, $this->team->language);
+        $this->namesIn = self::namesLanguage($request, $this->team->language);
 
         if (!$this->enabled) {
             return self::problem(403, ErrorCode::OFF, self::t($l, 'Dit team neemt geen afspraken aan.'));
@@ -237,6 +241,23 @@ final class FakeAgenda implements Transport
         }
 
         return in_array($fallback, Language::ALL, true) ? $fallback : Language::DUTCH;
+    }
+
+    /**
+     * The language a request asks the names of services in: lang, then the
+     * first tag of Accept-Language (da of da-DK), otherwise $fallback. Any
+     * language of the team, such as da.
+     */
+    private static function namesLanguage(Request $request, string $fallback): string
+    {
+        $lang = $request->query()['lang'] ?? '';
+        if (preg_match('/^[a-z]{2,3}$/', $lang) === 1) {
+            return $lang;
+        }
+
+        $primary = strtolower(trim(explode('-', explode(';', explode(',', $request->header('Accept-Language'))[0])[0])[0]));
+
+        return preg_match('/^[a-z]{2,3}$/', $primary) === 1 ? $primary : $fallback;
     }
 
     /** Agenda's messages in English and Italian, by the Dutch. */
@@ -394,18 +415,18 @@ final class FakeAgenda implements Transport
     }
 
     /**
-     * $service with its name in language $l.
+     * $service with its name in the language the request asks for.
      */
-    private function named(Service $service, string $l): Service
+    private function named(Service $service): Service
     {
-        $name = $this->names[$service->id][$l] ?? $service->name;
+        $name = $this->names[$service->id][$this->namesIn] ?? $service->name;
 
         return new Service($service->id, $name, $service->minutes, $service->price, $service->people);
     }
 
     private function servicesAnswer(Request $request, string $l): Response
     {
-        return self::json(200, new Services($this->team, array_map(fn (Service $s): Service => $this->named($s, $l), $this->services)));
+        return self::json(200, new Services($this->team, array_map(fn (Service $s): Service => $this->named($s), $this->services)));
     }
 
     private function timesAnswer(Request $request, string $l): Response
@@ -593,7 +614,7 @@ final class FakeAgenda implements Transport
             id: $a['id'],
             status: $a['status'],
             service: $a['service'],
-            serviceName: $service === null ? $a['service'] : $this->named($service, $l)->name,
+            serviceName: $service === null ? $a['service'] : $this->named($service)->name,
             person: $a['person'],
             label: $person === null ? $a['person'] : $person->label,
             start: $a['start'],

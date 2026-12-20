@@ -111,6 +111,12 @@ final class ClientTest extends TestCase
         self::assertSame('Taglio', $this->client($agenda, language: 'it')->services()->services[1]->name);
         self::assertSame('Knippen', $this->client($agenda, language: 'it')->services('nl')->services[1]->name);
         self::assertSame('Haircut', $client->services('en-GB')->services[1]->name, 'Accept-Language picks the nearest');
+
+        // A team with Danish customers: any language of the team, such as da (HLP-105).
+        $agenda->names['knippen']['da'] = 'Herreklip';
+        self::assertSame('Herreklip', $client->services('da')->services[1]->name);
+        self::assertSame('Herreklip', $client->services('da-DK')->services[1]->name);
+        self::assertSame('Kleuren', $client->services('da')->services[2]->name, 'a name the team has not in Danish');
     }
 
     /**
@@ -402,8 +408,13 @@ final class ClientTest extends TestCase
         $italian->appointment('c0de', 'nl');
         self::assertSame(['lang' => 'nl'], $stub->last()->query());
 
-        // A language the API does not have goes as Accept-Language only, so
-        // the API picks the nearest.
+        // Any language of the team goes as lang too, such as Danish (HLP-105).
+        $client->appointment('c0de', 'da');
+        self::assertSame(['lang' => 'da'], $stub->last()->query());
+        self::assertSame('da', $stub->last()->header('Accept-Language'));
+
+        // A tag with a region goes as Accept-Language only, so the API picks
+        // the nearest.
         $client->appointment('c0de', 'de-CH');
         self::assertSame([], $stub->last()->query());
         self::assertSame('de-CH', $stub->last()->header('Accept-Language'));

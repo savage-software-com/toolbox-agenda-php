@@ -106,13 +106,14 @@ message that says whom to call.
 
 ## Languages
 
-Every call takes the language as its last argument: `nl`, `en` or `it`.
-Without it, the call uses the client's own language
-(`new Client($key, language: 'it')`, or `$agenda->withLanguage('it')` for a
-copy), and without that the team's. The client sends it as `lang` and as
-`Accept-Language`; another language goes as `Accept-Language` only, and
-the API picks the nearest it has. Names of services and every message are
-in that language.
+Every call takes the language as its last argument: any language of the
+team, such as `da` (chosen at Account). Without it, the call uses the
+client's own language (`new Client($key, language: 'it')`, or
+`$agenda->withLanguage('it')` for a copy), and without that the team's. The
+client sends it as `lang` and as `Accept-Language`. The names of services
+come in it when the team has it, otherwise in the team's main language;
+Agenda's own messages are in `nl`, `en` or `it`, otherwise in the team's
+language.
 
 Times are `DateTimeImmutable` in UTC; `day` and `time` are the team's
 (Europe/Amsterdam), ready to show.
